@@ -243,7 +243,8 @@ class TranscriptMapper(object):
                     hgvs_end = ge +1
                 ins_type = is_ins
             else:
-                # fully intronic must be is_ins
+                # fully intronic, grs == gre2 may trigger on end deletions even
+                # when is_ins is false so defer to is_ins for ins_type
                 if start_offset < 0:
                     hgvs_start = gs + 1
                 else:
@@ -252,7 +253,7 @@ class TranscriptMapper(object):
                     hgvs_end = ge + 1
                 else:
                     hgvs_end = ge
-                ins_type =  True
+                ins_type =  is_ins
         else:
             # Non ins only, no problematic intronic edge deletions
             # intronic offsets are 1 based by nature, but we are -1 of final loc for -ve
