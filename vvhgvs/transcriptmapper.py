@@ -224,21 +224,26 @@ class TranscriptMapper(object):
         # mixed, any offset bases are 1 based, worse to avoid off-by-1 issues for -ve offsets
         # with non-genomic start bases we have to start from the innermost edge (so need +1)
         if grs == gre2 or (is_ins and (start_offset or end_offset)):
-            ins_type = True
+            # all ins handling
             if not(start_offset or end_offset):
                 # exonic, with no intron just split bases
+                # always ins type output
                 hgvs_start = gs
                 hgvs_end = ge + 1
+                ins_type = True
             elif not start_offset or not end_offset:
-                # intron edge spanning
+                # Intron edge spanning, but edge section not in genome (grs == gre2),
+                # we can't tell if the relevant intron content disappeared too,
+                # so treat variant as non ins, if non ins to start with.
                 if start_offset > 0 or end_offset >0:
                     hgvs_start = gs
                     hgvs_end = ge
                 else:
                     hgvs_start = gs +1
                     hgvs_end = ge +1
+                ins_type = is_ins
             else:
-                # inside intron
+                # fully intronic must be is_ins
                 if start_offset < 0:
                     hgvs_start = gs + 1
                 else:
@@ -247,7 +252,9 @@ class TranscriptMapper(object):
                     hgvs_end = ge + 1
                 else:
                     hgvs_end = ge
+                ins_type =  True
         else:
+            # Non ins only, no problematic intronic edge deletions
             # intronic offsets are 1 based by nature, but we are -1 of final loc for -ve
             # offsets, non offset bases get +1 if first base no change for second
             if start_offset and start_offset < 0 or not start_offset:
@@ -258,6 +265,7 @@ class TranscriptMapper(object):
                 hgvs_end = ge + 1
             else:
                 hgvs_end = ge
+            ins_type = False
         return vvhgvs.location.Interval(
             start=vvhgvs.location.SimplePosition(hgvs_start, uncertain=n_interval.start.uncertain),
             end=vvhgvs.location.SimplePosition(hgvs_end, uncertain=n_interval.end.uncertain),
